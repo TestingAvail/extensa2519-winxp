@@ -43,7 +43,7 @@ Linux:
 python3 tools/xp_fix.py --windir /mnt/xp/WINDOWS --boot /mnt/xp/boot.ini
 ```
 
-The driver patches are tied to specific files; their SHA-1 is checked. The online Markdown guide is the current reference; the checked-in PDF guides have not yet been regenerated for the latest driver notes.
+The driver patches are tied to specific files; their SHA-1 is checked. The PDF and Markdown guides include the current driver notes and are maintained together.
 
 ## Drivers
 
