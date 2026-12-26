@@ -1,0 +1,25 @@
+; Null driver for ACPI\808622C1 (Intel Serial IO I2C Controller)
+; WARNING: the I2C controller may be used by touchpad/touchscreen on some systems.
+; Windows XP x86. This does not provide device functionality.
+
+[Version]
+Signature="$Windows NT$"
+Class=System
+ClassGuid={4D36E97D-E325-11CE-BFC1-08002BE10318}
+Provider=%Provider%
+DriverVer=12/25/2026,1.0.0.0
+
+[Manufacturer]
+%Provider%=Models,NTx86
+
+[Models.NTx86]
+%DeviceDesc%=NullInstall,ACPI\808622C1
+
+[NullInstall]
+
+[NullInstall.Services]
+AddService=,0x00000002
+
+[Strings]
+Provider="XP Null Device Package"
+DeviceDesc="Intel Serial IO I2C Controller 22C1 (null driver; nonfunctional)"

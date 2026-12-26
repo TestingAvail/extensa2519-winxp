@@ -1,0 +1,15 @@
+# never commit vendor files, patched binaries, firmware dumps or images
+*.sys
+*.dll
+*.exe
+*.cab
+*.msi
+*.iso
+*.img
+*.aml
+*.dat
+*.dsl
+*.rom
+*.bak*
+__pycache__/
+*.zip

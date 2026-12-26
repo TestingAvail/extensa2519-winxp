@@ -1,0 +1,22 @@
+# /etc/grub.d/40_custom (keep the header lines of the file, then run update-grub)
+# BIOS/Legacy boot only. Replace XXXX-XXXX with the UUID from `blkid`.
+
+# 1) Windows XP on the internal disk (NTLDR in the root of its partition)
+menuentry "Windows XP" {
+    insmod part_msdos
+    insmod ntfs
+    insmod ntldr
+    search --no-floppy --fs-uuid --set=root XXXX-XXXX
+    ntldr /ntldr
+}
+
+# 2) Windows XP on a USB stick: XP expects its disk to be the first one
+menuentry "Windows XP (USB)" {
+    insmod part_msdos
+    insmod ntfs
+    insmod ntldr
+    insmod drivemap
+    search --no-floppy --fs-uuid --set=root XXXX-XXXX
+    drivemap -s (hd0) ($root)
+    ntldr /ntldr
+}

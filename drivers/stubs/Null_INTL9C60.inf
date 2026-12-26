@@ -1,0 +1,24 @@
+; Null driver for ACPI\INTL9C60 (Intel Serial IO DMA Controller)
+; Windows XP x86. This does not provide device functionality.
+
+[Version]
+Signature="$Windows NT$"
+Class=System
+ClassGuid={4D36E97D-E325-11CE-BFC1-08002BE10318}
+Provider=%Provider%
+DriverVer=12/25/2026,1.0.0.0
+
+[Manufacturer]
+%Provider%=Models,NTx86
+
+[Models.NTx86]
+%DeviceDesc%=NullInstall,ACPI\INTL9C60
+
+[NullInstall]
+
+[NullInstall.Services]
+AddService=,0x00000002
+
+[Strings]
+Provider="XP Null Device Package"
+DeviceDesc="Intel Serial IO DMA Controller (null driver; nonfunctional)"

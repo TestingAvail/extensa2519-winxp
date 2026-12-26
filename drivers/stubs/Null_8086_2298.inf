@@ -1,0 +1,24 @@
+; Null driver for PCI\VEN_8086&DEV_2298 (Intel Trusted Execution Engine Interface / TXE)
+; This does not provide TXE functionality.
+
+[Version]
+Signature="$Windows NT$"
+Class=System
+ClassGuid={4D36E97D-E325-11CE-BFC1-08002BE10318}
+Provider=%Provider%
+DriverVer=12/25/2026,1.0.0.0
+
+[Manufacturer]
+%Provider%=Models,NTx86
+
+[Models.NTx86]
+%DeviceDesc%=NullInstall,PCI\VEN_8086&DEV_2298
+
+[NullInstall]
+
+[NullInstall.Services]
+AddService=,0x00000002
+
+[Strings]
+Provider="XP Null Device Package"
+DeviceDesc="Intel Trusted Execution Engine 2298 (null driver; nonfunctional)"

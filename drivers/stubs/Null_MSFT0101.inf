@@ -1,0 +1,25 @@
+; Null driver for ACPI\MSFT0101 (TPM 2.0 compatible ACPI device)
+; Windows XP x86 does not provide a native TPM 2.0 driver.
+; This only assigns the documented NULL driver; TPM functions remain unavailable.
+
+[Version]
+Signature="$Windows NT$"
+Class=System
+ClassGuid={4D36E97D-E325-11CE-BFC1-08002BE10318}
+Provider=%Provider%
+DriverVer=12/25/2026,1.0.0.0
+
+[Manufacturer]
+%Provider%=Models,NTx86
+
+[Models.NTx86]
+%DeviceDesc%=NullInstall,ACPI\MSFT0101
+
+[NullInstall]
+
+[NullInstall.Services]
+AddService=,0x00000002
+
+[Strings]
+Provider="XP Null Device Package"
+DeviceDesc="TPM 2.0 ACPI MSFT0101 (null driver; unavailable on XP)"
