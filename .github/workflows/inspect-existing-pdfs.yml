@@ -1,0 +1,28 @@
+name: Inspect existing guide PDFs
+
+on:
+  push:
+    branches:
+      - docs/serial-io-and-driver-status
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-pdfs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PDF tools
+        run: pip install pymupdf
+      - name: Extract page text and render original pages
+        run: python scripts/inspect_existing_pdfs.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-pdf-inspection
+          path: pdf-inspection/
+          retention-days: 2
