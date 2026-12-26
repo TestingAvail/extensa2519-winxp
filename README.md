@@ -22,7 +22,7 @@ Extensa 2519; other Braswell machines may benefit too.
 
 | Works (verified) | Works (from notes) | Unconfirmed / not working |
 |---|---|---|
-| Restart, power off, EC and battery, keyboard, touchpad, Wi-Fi | Video 1366x768, sound, USB, card reader | Sleep and hibernation unconfirmed; no I2C, no hardware 3D |
+| Restart, power off, EC and battery, keyboard, touchpad, Wi-Fi, Serial IO controllers, sleep (S3) | Video 1366x768, sound, USB, card reader, Realtek PCIe GbE driver 5.836.0125.2018 | Hibernation (S4) unconfirmed; I2C-HID (`ACPI\PNP0C50`) has Code 12; no hardware 3D |
 
 ## Quick start
 
@@ -43,7 +43,7 @@ Linux:
 python3 tools/xp_fix.py --windir /mnt/xp/WINDOWS --boot /mnt/xp/boot.ini
 ```
 
-The driver patches are tied to specific files; their SHA-1 is checked.
+The driver patches are tied to specific files; their SHA-1 is checked. The online Markdown guide is the current reference; the checked-in PDF guides have not yet been regenerated for the latest driver notes.
 
 ## Drivers
 
@@ -52,8 +52,14 @@ The driver patches are tied to specific files; their SHA-1 is checked.
 | Video | [WINVBE](https://github.com/ages2001/WINVBE) | no hardware 3D |
 | Audio | [WDMHDA](https://github.com/andrew-hoffman/WDMHDA) | install on the HD Audio **controller**, not the codec |
 | Touchpad, keyboard | built into XP | PS/2 mode |
-| GPIO, Wi-Fi | vendor packages | see the guide, section 8 |
-| 5 devices without drivers | [null INF files](drivers/stubs) | they enable nothing |
+| Serial IO / GPIO | Intel Atom E3800 Win7 IO Drivers (32-bit) | see guide section 8.4; check Hardware IDs |
+| Ethernet | Realtek PCIe GbE 5.836.0125.2018 | use only when the adapter's Hardware ID matches |
+| Wi-Fi | Atheros `netathw` 10.0.0.274 x86 | see guide section 8.6 |
+| 3 current null-driver devices | [null INF files](drivers/stubs) | two additional Serial IO stubs are optional fallbacks |
+
+## Known quirk
+
+The touchpad may stop responding after the lid is closed; the same behaviour was observed in Windows 7. The reported workaround is **Fn+F7**. This is a workaround, not a confirmed firmware diagnosis.
 
 ## Repository
 
@@ -61,7 +67,7 @@ The driver patches are tied to specific files; their SHA-1 is checked.
 |---|---|
 | [docs](docs) | the guide in English and Russian |
 | [tools](tools) | `xp_fix.py`, the patcher |
-| [drivers/stubs](drivers/stubs) | null drivers |
+| [drivers/stubs](drivers/stubs) | 3 current null drivers and 2 optional Serial IO fallbacks |
 | [driverpack](driverpack) | NSIS installer script |
 | [boot](boot) | GRUB example |
 
