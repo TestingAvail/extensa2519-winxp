@@ -29,7 +29,7 @@ Three confidence levels are used:
 | Video 1366x768x32 | From notes | WINVBE, no hardware 3D |
 | Sound (Realtek ALC255) | From notes | WDMHDA |
 | USB, card reader, chipset | From notes | build drivers and SDIO |
-| Sleep and hibernation | **Unconfirmed** | the notes contradict each other |
+| Sleep (S3) and hibernation (S4) | **Unconfirmed** | neither fully tested with WINVBE |
 | I2C (Serial IO) | Not working | the touchpad works over PS/2 anyway |
 | Hardware 3D | Not available | no XP driver for this GPU |
 
@@ -188,11 +188,11 @@ The script keeps backups (`.bak`), patches `dllcache` too, checks the SHA-1 of t
 
 **Symptoms.** `ACPI\PNP0C09` with code 10, no battery, no reaction to the lid. Two errors in the event log: from `acpi`, "EC did not respond within the specified timeout period", and from `acpiec`, "EC hardware returned data when none was requested".
 
-**Cause.** The Longhorn-based `acpi.sys` has its own EC code. Together with XP's `acpiec.sys` there are two owners of one controller.
+**Likely cause.** The Longhorn-based `acpi.sys` has its own EC code. Together with XP's `acpiec.sys` there are two owners of one controller.
 
-**Fix.** The driver is prevented from finding the `ECDT` table: the signature in its code becomes `ECDX`. One byte plus the file checksum change. `acpiec.sys` is not touched.
+**Fix.** The `ECDT` signature that the driver code looks for becomes `ECDX`. One byte plus the file checksum change. `acpiec.sys` is not touched.
 
-**Caveat.** The ACPI dump of this laptop contained no ECDT table, so why the change helps is **not explained**. That it helps is verified.
+**Not explained.** The change works (verified), but the mechanism is **unconfirmed**: the ACPI dump of this laptop has no ECDT table.
 
 Do not simply disable `ACPIEC` instead: according to the notes this caused a BSOD.
 
@@ -210,7 +210,7 @@ multi(0)disk(0)rdisk(0)partition(1)\WINDOWS="Windows XP" /noexecute=optin /fastd
 
 The script adds the switch to the default entry and keeps a spare `(old)` entry. `boot.ini` is hidden and system; to edit it by hand use System Properties, Advanced, Startup and Recovery, Edit.
 
-**Where the switch comes from.** Found by disassembling `hal.dll`. Microsoft's KB833721 article on `boot.ini` switches does not list it, but a [Japanese list of HAL switches mentions it](https://win2k.org/blog/2012/08/07/1697513/).
+**Where the switch comes from.** Found by disassembling `hal.dll`. Microsoft's KB833721 article on `boot.ini` switches does not list it, but a [Japanese list of HAL switches](https://win2k.org/blog/2012/08/07/1697513/) includes it and cites Microsoft KB822624 for it (we have not opened that article).
 
 ## 7.3. Click and chirp at power off
 
@@ -228,7 +228,7 @@ The patch is tied to one build of `genahci.sys`. If you get BSOD `0x0000007B` af
 
 ## 8.1. Order
 
-1. [Snappy Driver Installer Origin](https://www.snappy-driver-installer.org/) for chipset, USB, network, card reader. **Untick** ACPI, storage controller and video drivers so it does not replace the working ones.
+1. [Snappy Driver Installer Origin](https://www.snappy-driver-installer.org/) for chipset, USB, network, card reader. **Untick** ACPI, storage controller and video drivers so it does not replace the working ones: a wrong storage or ACPI driver can cause BSOD `0x7B` or `0xA5`.
 2. Wi-Fi, GPIO, null drivers.
 3. Video.
 4. Audio.
