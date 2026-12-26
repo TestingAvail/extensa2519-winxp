@@ -25,7 +25,7 @@ Page instfiles
   ${If} $0 <> 0
     DetailPrint "OK: ${NAME}"
   ${Else}
-    DetailPrint "НЕ УСТАНОВЛЕНО: ${NAME} (код $1)"
+    DetailPrint "NOT INSTALLED: ${NAME} (error $1)"
   ${EndIf}
 !macroend
 
@@ -34,9 +34,9 @@ Section "-files"
   File "README.txt"
 SectionEnd
 
-Section "Wi-Fi Atheros из папки wifi рядом с exe"
+Section "Wi-Fi Atheros from the wifi folder next to the exe"
   ${IfNot} ${FileExists} "$EXEDIR\wifi\netathw.inf"
-    DetailPrint "Wi-Fi: папка wifi не найдена, пропущено"
+    DetailPrint "Wi-Fi: folder wifi not found, skipped"
     Return
   ${EndIf}
   StrCpy $3 0
@@ -224,44 +224,44 @@ Section "Wi-Fi Atheros из папки wifi рядом с exe"
   !insertmacro Report "Wi-Fi Atheros"
 SectionEnd
 
-Section "Заглушка: Intel Serial IO DMA (INTL9C60)"
+Section "Null driver: Intel Serial IO DMA (INTL9C60)"
   SetOutPath "$INSTDIR\stubs"
   File "..\drivers\stubs\Null_INTL9C60.inf"
   !insertmacro Drv "ACPI\INTL9C60" "$INSTDIR\stubs\Null_INTL9C60.inf"
   !insertmacro Report "Intel Serial IO DMA (INTL9C60)"
 SectionEnd
 
-Section "Заглушка: Intel Serial IO I2C (808622C1)"
+Section "Null driver: Intel Serial IO I2C (808622C1)"
   SetOutPath "$INSTDIR\stubs"
   File "..\drivers\stubs\Null_808622C1.inf"
   !insertmacro Drv "ACPI\808622C1" "$INSTDIR\stubs\Null_808622C1.inf"
   !insertmacro Report "Intel Serial IO I2C (808622C1)"
 SectionEnd
 
-Section "Заглушка: Intel SDIO (80860F14)"
+Section "Null driver: Intel SDIO (80860F14)"
   SetOutPath "$INSTDIR\stubs"
   File "..\drivers\stubs\Null_80860F14.inf"
   !insertmacro Drv "ACPI\80860F14" "$INSTDIR\stubs\Null_80860F14.inf"
   !insertmacro Report "Intel SDIO (80860F14)"
 SectionEnd
 
-Section "Заглушка: Intel TXE (8086:2298)"
+Section "Null driver: Intel TXE (8086:2298)"
   SetOutPath "$INSTDIR\stubs"
   File "..\drivers\stubs\Null_8086_2298.inf"
   !insertmacro Drv "PCI\VEN_8086&DEV_2298" "$INSTDIR\stubs\Null_8086_2298.inf"
   !insertmacro Report "Intel TXE (8086:2298)"
 SectionEnd
 
-Section "Заглушка: TPM 2.0 (MSFT0101)"
+Section "Null driver: TPM 2.0 (MSFT0101)"
   SetOutPath "$INSTDIR\stubs"
   File "..\drivers\stubs\Null_MSFT0101.inf"
   !insertmacro Drv "ACPI\MSFT0101" "$INSTDIR\stubs\Null_MSFT0101.inf"
   !insertmacro Report "TPM 2.0 (MSFT0101)"
 SectionEnd
 
-Section "Intel GPIO из папки gpio рядом с exe"
+Section "Intel GPIO from the gpio folder next to the exe"
   ${IfNot} ${FileExists} "$EXEDIR\gpio\iaiogpio.inf"
-    DetailPrint "GPIO: папка gpio не найдена, пропущено"
+    DetailPrint "GPIO: folder gpio not found, skipped"
     Return
   ${EndIf}
   CreateDirectory "$INSTDIR\gpio"
@@ -286,13 +286,13 @@ Section "Intel GPIO из папки gpio рядом с exe"
     !insertmacro Drv "ACPI\INT33FF" "$INSTDIR\gpio\iaiogpio.inf"
     !insertmacro Report "Intel GPIO"
   ${Else}
-    DetailPrint "GPIO пропущен: нет 32-битного $SYSDIR\WdfCoInstaller01011.dll (KMDF 1.11)"
+    DetailPrint "GPIO skipped: no 32-bit $SYSDIR\WdfCoInstaller01011.dll (KMDF 1.11)"
   ${EndIf}
 SectionEnd
 
 Section "-finish"
   ExecShell "open" "$INSTDIR\README.txt"
   ${If} ${RebootFlag}
-    DetailPrint "Нужна перезагрузка."
+    DetailPrint "Restart required."
   ${EndIf}
 SectionEnd

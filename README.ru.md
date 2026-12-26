@@ -1,12 +1,58 @@
 # Windows XP на Acer Extensa 2519 (Intel Braswell, Celeron N3060)
 
-Полный гайд: [docs/Extensa2519-WinXP-Guide.pdf](docs/Extensa2519-WinXP-Guide.pdf)
-(исходник: [docs/guide.ru.md](docs/guide.ru.md)).
+[English](README.md) | **Русский**
 
-- `tools/xp_fix.py`: три исправления (EC, перезагрузка, парковка диска)
-- `drivers/stubs/`: пустые INF для пяти устройств без драйверов
-- `driverpack/`: NSIS-скрипт установщика
-- `boot/`: примеры для GRUB
-- [LEGAL.md](LEGAL.md): почему здесь нет ни одного чужого бинарника
+Гайд и небольшие патчи, с которыми **Windows XP SP3 x86** на ноутбуке 2015 года
+перезагружается, нормально выключается и видит свой Embedded Controller.
+Проверено на **одном** Extensa 2519.
 
-Начните с `python tools/xp_fix.py --check`.
+**Полный гайд:** [PDF](docs/Extensa2519-WinXP-Guide.pdf) ·
+[читать на GitHub](docs/guide.ru.md) ·
+[English PDF](docs/Extensa2519-WinXP-Guide-EN.pdf)
+
+## Три исправления
+
+| Симптом | Причина | Исправление |
+|---|---|---|
+| Embedded Controller `ACPI\PNP0C09` с кодом 10, нет батареи и крышки | `acpi.sys` 6.0.5048.0 из ветки Longhorn конфликтует с `acpiec.sys` | 1 байт: `ECDT` превращается в `ECDX` |
+| Перезагрузка висит на экране завершения | HAL пропускает ACPI-регистр сброса, если в FADT отмечен 8042 | `/FORCERESETREG` в `boot.ini` |
+| Щелчок и писк при выключении | `genahci.sys` только сбрасывает кэш | 1 байт: ещё и STANDBY IMMEDIATE |
+
+## Состояние
+
+| Проверено | По заметкам | Не подтверждено или не работает |
+|---|---|---|
+| Перезагрузка, выключение, EC и батарея, клавиатура, тачпад, Wi-Fi | Видео 1366x768, звук, USB, кардридер | Сон и гибернация не подтверждены; нет I2C и аппаратного 3D |
+
+## Быстрый старт
+
+1. **Сделайте резервную копию диска.**
+2. В BIOS включите Legacy и отключите Secure Boot.
+3. Установите XP с флешки ([гайд, раздел 4](docs/guide.ru.md)).
+4. Примените исправления:
+
+```
+python tools/xp_fix.py --check      # только показать
+python tools/xp_fix.py              # применить, копии сохраняются
+```
+
+Затем выключите и снова включите ноутбук. Из Linux:
+
+```
+python3 tools/xp_fix.py --windir /mnt/xp/WINDOWS --boot /mnt/xp/boot.ini
+```
+
+## Драйверы
+
+| Что | Драйвер | Примечание |
+|---|---|---|
+| Видео | [WINVBE](https://github.com/ages2001/WINVBE) | без аппаратного 3D |
+| Звук | [WDMHDA](https://github.com/andrew-hoffman/WDMHDA) | ставить на **контроллер**, не на кодек |
+| Тачпад, клавиатура | встроены в XP | режим PS/2 |
+| GPIO, Wi-Fi | пакеты производителей | раздел 8 гайда |
+| 5 устройств без драйверов | [пустые INF](drivers/stubs) | ничего не включают |
+
+## Права
+
+Чужих файлов, пропатченных бинарников, ключей и дампов прошивки здесь нет,
+см. [LEGAL.md](LEGAL.md). Нужна своя лицензия Windows XP. Код под MIT.
