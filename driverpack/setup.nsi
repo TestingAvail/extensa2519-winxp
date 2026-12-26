@@ -1,5 +1,6 @@
 ﻿; License: MIT. Builds with: makensis setup.nsi
-; Contains only INF stubs; vendor drivers are read from folders next to the exe.
+; Contains five INF stubs: three default selections and two optional Serial IO fallbacks.
+; Vendor drivers are read from folders next to the exe.
 Unicode true
 Name "XP driver pack - Extensa 2519"
 OutFile "xp-extensa-drivers.exe"
@@ -224,14 +225,16 @@ Section "Wi-Fi Atheros from the wifi folder next to the exe"
   !insertmacro Report "Wi-Fi Atheros"
 SectionEnd
 
-Section "Null driver: Intel Serial IO DMA (INTL9C60)"
+; Optional fallbacks: leave unchecked when the Intel Atom E3800 IO package
+; has successfully installed drivers for these devices.
+Section /o "Optional fallback null driver: Intel Serial IO DMA (INTL9C60)"
   SetOutPath "$INSTDIR\stubs"
   File "..\drivers\stubs\Null_INTL9C60.inf"
   !insertmacro Drv "ACPI\INTL9C60" "$INSTDIR\stubs\Null_INTL9C60.inf"
   !insertmacro Report "Intel Serial IO DMA (INTL9C60)"
 SectionEnd
 
-Section "Null driver: Intel Serial IO I2C (808622C1)"
+Section /o "Optional fallback null driver: Intel Serial IO I2C (808622C1)"
   SetOutPath "$INSTDIR\stubs"
   File "..\drivers\stubs\Null_808622C1.inf"
   !insertmacro Drv "ACPI\808622C1" "$INSTDIR\stubs\Null_808622C1.inf"

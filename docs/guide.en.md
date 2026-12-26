@@ -14,7 +14,7 @@ Three confidence levels are used:
 2. BIOS: Legacy mode, Secure Boot off, F12 boot menu on.
 3. Prepare a USB stick with WinSetupFromUSB and install XP (section 4).
 4. Apply the three fixes: `python xp_fix.py --check`, then `python xp_fix.py` (section 7).
-5. Install drivers: general, video, audio, GPIO, null drivers (section 8).
+5. Install drivers: general, Intel Serial IO, Realtek Ethernet (if present), video, audio, Wi-Fi/GPIO, and only the remaining null drivers (section 8).
 6. Go through the checklist (section 9).
 
 ## What works
@@ -26,13 +26,15 @@ Three confidence levels are used:
 | Embedded Controller, battery, lid | **Verified** | `acpi.sys` patch |
 | Keyboard and touchpad | **Verified** | PS/2 mode, stock `i8042prt` |
 | Wi-Fi (Atheros) | **Verified** | `netathw` 10.0.0.274 x86 |
+| Serial IO controllers (`808622C1`, `INTL9C60`) | **Verified on this setup** | Intel Atom E3800 IO package; I2C-HID child is a separate device |
+| Sleep (S3) | **Verified** | reported working on this laptop |
 | Video 1366x768x32 | From notes | WINVBE, no hardware 3D |
 | Sound (Realtek ALC255) | From notes | WDMHDA |
 | USB, card reader, chipset | From notes | build drivers and SDIO |
-| Sleep (S3) and hibernation (S4) | **Unconfirmed** | neither fully tested with WINVBE |
-| I2C (Serial IO) | Not working | the touchpad works over PS/2 anyway |
+| Realtek PCIe GbE | From notes | driver package 5.836.0125.2018; match the Hardware ID |
+| Hibernation (S4) | **Unconfirmed** | not verified on this laptop |
+| I2C-HID (`ACPI\PNP0C50`) | Not working (Code 12) | remains unresolved after Serial IO driver installation; also observed on Windows 7 |
 | Hardware 3D | Not available | no XP driver for this GPU |
-
 # 2. Hardware
 
 | Part | Value |
@@ -48,12 +50,13 @@ Three confidence levels are used:
 | ID | What it is | Solution |
 |---|---|---|
 | `ACPI\PNP0C09` | Embedded Controller | `acpiec.sys` after patching `acpi.sys` |
-| `ACPI\INT33FF` | GPIO controller | Intel driver 1.1.7.1032, **do not null it** |
-| `ACPI\INTL9C60` | Serial IO DMA (presumably) | null driver |
-| `ACPI\808622C1` | Serial IO I2C | null driver |
-| `ACPI\80860F14` | SoC SD/MMC controller | null driver |
-| `PCI\VEN_8086&DEV_2298` | Intel TXE | null driver |
-| `ACPI\MSFT0101` | TPM 2.0 | null driver |
+| `ACPI\INT33FF` | GPIO controller | Intel driver from the Atom E3800 IO package, **do not null it** |
+| `ACPI\INTL9C60` | Serial IO DMA | Intel Atom E3800 IO package; `Null_INTL9C60.inf` is an optional fallback only |
+| `ACPI\808622C1` | Serial IO I2C controller | Intel Atom E3800 IO package; `Null_808622C1.inf` is an optional fallback only |
+| `ACPI\PNP0C50` | I2C-HID child device | Code 12 remains unresolved on this setup; not the same as the Serial IO controller |
+| `ACPI\80860F14` | SoC SD/MMC controller | current null driver |
+| `PCI\VEN_8086&DEV_2298` | Intel TXE | current null driver |
+| `ACPI\MSFT0101` | TPM 2.0 | current null driver |
 
 Check the IDs in Device Manager first: **Properties, Details tab, Device Instance Id or Hardware Ids**.
 
@@ -228,18 +231,17 @@ The patch is tied to one build of `genahci.sys`. If you get BSOD `0x0000007B` af
 
 ## 8.1. Order
 
-1. [Snappy Driver Installer Origin](https://www.snappy-driver-installer.org/) for chipset, USB, network, card reader. **Untick** ACPI, storage controller and video drivers so it does not replace the working ones: a wrong storage or ACPI driver can cause BSOD `0x7B` or `0xA5`.
-2. Wi-Fi, GPIO, null drivers.
-3. Video.
-4. Audio.
-
+1. [Snappy Driver Installer Origin](https://www.snappy-driver-installer.org/) for chipset, USB and card reader. **Untick** ACPI, storage controller and video drivers so it does not replace the working ones: a wrong storage or ACPI driver can cause BSOD `0x7B` or `0xA5`.
+2. Install the Intel **Atom E3800 Win7 IO Drivers 32-bit** package before considering Serial IO fallback stubs (see section 8.4).
+3. Install the matching Realtek Ethernet driver if this configuration has a Realtek PCIe GbE adapter (section 8.5), then Wi-Fi, video and audio.
+4. Install only the three current null drivers listed in section 8.7. The two Serial IO null INF files are optional fallbacks; do not install them if the Intel package has bound those devices.
 ## 8.2. Video: WINVBE
 
 Project: [github.com/ages2001/WINVBE](https://github.com/ages2001/WINVBE) (GPL-3.0). It drives the card through the VESA BIOS, so Legacy/CSM mode is required.
 
 Install: Device Manager, Update Driver, Have Disk, folder `NT\I386\2KXP`.
 
-**Limitations.** No hardware 2D/3D. **From notes**, starting Direct3D programs can drop the display to 640x480 in 16 colours; OpenGL works. Try the latest release and report the problem to the author. The author states S3/S4 support on XP; it is not confirmed on this laptop.
+**Limitations.** No hardware 2D/3D. **From notes**, starting Direct3D programs can drop the display to 640x480 in 16 colours; OpenGL works. Try the latest release and report the problem to the author. Sleep (S3) is verified on this laptop. Hibernation (S4) remains unconfirmed.
 
 ## 8.3. Audio: WDMHDA
 
@@ -252,26 +254,42 @@ Project: [github.com/andrew-hoffman/WDMHDA](https://github.com/andrew-hoffman/WD
 
 This avoids an earlier problem: with the stock UAA bus the ALC255 codec appeared only after disabling and enabling the device by hand, and vanished after a reboot.
 
-## 8.4. GPIO
+## 8.4. Intel Serial IO and GPIO
 
-You need `iaiogpio` 1.1.7.1032 from Intel's "Atom E3800 Win7 IO Drivers 32-bit" package; its INF lists `ACPI\INT33FF`. The driver requires **KMDF 1.11**, which stock XP does not have: a backport is needed (Integral Edition includes one).
+Install the **Atom E3800 Win7 IO Drivers 32-bit** package (dated 25 May 2016 in the package notes used for this project). On the tested configuration it provides the Serial IO drivers `iaioi2c` and `ialpssdma`, as well as GPIO `iaiogpio`. It binds `ACPI\808622C1` and `ACPI\INTL9C60`, so their null INF files should not be installed after the Intel drivers have attached successfully.
 
-If setup asks for `WdfCoInstaller01011.dll`, point it to `C:\WINDOWS\system32`. Some bundles ship a **64-bit** copy of this library next to the driver; it will not work.
+The GPIO INF lists `ACPI\INT33FF`; the tested GPIO driver is `iaiogpio` 1.1.7.1032. It requires **KMDF 1.11**, which stock XP does not have: a backport is needed (Integral Edition includes one).
 
-## 8.5. Wi-Fi
+If setup asks for `WdfCoInstaller01011.dll`, point it to `C:\WINDOWS\system32`. Some bundles ship a **64-bit** copy of this library next to the driver; it will not work. Confirm the device IDs and driver binding in Device Manager; package contents and matching IDs can vary.
+
+## 8.5. Ethernet: Realtek PCIe GbE
+
+The package recorded for this project is `pcie-install-5836-02142018.zip`, driver version **5.836.0125.2018**. It is not included in this repository. Before installation, check the adapter's Hardware IDs in Device Manager and confirm that the package INF contains a matching ID; do not force this driver onto a different Ethernet controller. Other Extensa 2519 configurations may use different hardware.
+
+## 8.6. Wi-Fi
 
 The tested unit has an Atheros adapter; the working driver is `netathw.inf` / `athw.sys` 10.0.0.274 x86 (WHQL). SDIO did not find it. Get the package from the adapter or laptop vendor and install it with Have Disk. Other configurations may use a different chip.
 
-## 8.6. Five null drivers
+## 8.7. Three current null drivers and two optional fallbacks
 
-These are SoC devices with no working XP driver. A null driver (`drivers/stubs`) **enables nothing**: it only removes the "unknown device" entry.
+On the tested setup, install null drivers only for these three devices if they remain unknown after the vendor drivers:
 
-Install: Update Driver, install from a specific location, choose manually, Have Disk, the matching `Null_*.inf`. XP warns that it is unsigned.
+- `ACPI\80860F14` — SoC SD/MMC controller.
+- `PCI\VEN_8086&DEV_2298` — Intel TXE.
+- `ACPI\MSFT0101` — TPM 2.0.
 
-## 8.7. Single-file installer
+The repository also retains two Serial IO fallback INF files:
 
-`driverpack/setup.nsi` is built with NSIS (`makensis setup.nsi`). The exe contains only the null drivers; put folders `wifi` and `gpio` with your drivers next to it.
+- `Null_INTL9C60.inf` — use only if the Intel package does not bind `ACPI\INTL9C60`.
+- `Null_808622C1.inf` — use only if the Intel package does not bind `ACPI\808622C1`.
 
+A null driver (`drivers/stubs`) **enables nothing**; it only removes the "unknown device" entry. Do not install a fallback stub over a working Intel driver. Install through Device Manager: Update Driver, choose manually, Have Disk. XP warns that the INF is unsigned.
+
+The separate I2C-HID child device `ACPI\PNP0C50` remains Code 12 on the tested XP setup, even after the Serial IO controllers are installed; the same Code 12 was observed on Windows 7. This is unresolved. The idea that XP's ACPI driver fails to parse the required `I2cSerialBus` / `GpioInt` resources is a **hypothesis**, not a confirmed diagnosis. A null INF does not fix that resource problem.
+
+## 8.8. Single-file installer
+
+`driverpack/setup.nsi` is built with NSIS (`makensis setup.nsi`). The exe contains all five null INF files: the three current stubs are selected by default, while the two Serial IO fallback sections are optional and unselected by default. Put folders `wifi` and `gpio` with your own vendor drivers next to the exe. The Intel Serial IO and Realtek Ethernet packages are not bundled.
 # 9. Checklist
 
 - [ ] Device Manager shows no yellow marks.
@@ -295,7 +313,8 @@ Install: Update Driver, install from a specific location, choose manually, Have 
 | Patch reverted | Windows File Protection or an update | run the script again |
 | No sound | driver is on the codec | section 8.3 |
 | 640x480, 16 colours | Direct3D crash in the video driver | restart; avoid Direct3D HAL in that program |
-| Touchpad dead after closing the lid | from notes, same in Windows 7 | Fn+F7 |
+| I2C-HID `ACPI\PNP0C50` has Code 12 | unresolved; also observed on Windows 7 | remains open; a null INF does not fix it |
+| Touchpad dead after closing the lid | same behaviour noted in Windows 7 | try Fn+F7 (reported workaround; cause unknown) |
 | `cannot get C/H/S values` | `acpi` command in GRUB | remove it |
 
 ## Rollback
@@ -349,7 +368,8 @@ No obvious DSDT error explaining the three problems was found. Table dumps are n
 
 - Why masking ECDT helps without the table itself.
 - Whether the EC conflict exists on plain XP SP3 without Integral Edition.
-- Sleep and hibernation with WINVBE.
+- Why I2C-HID `ACPI\PNP0C50` reports Code 12; whether missing `I2cSerialBus` / `GpioInt` resource handling is involved (hypothesis only).
+- Hibernation (S4) with WINVBE.
 - Behaviour on other Extensa 2519 configurations and other Braswell machines.
 
 If you test on your machine, open an issue: model, Hardware IDs, file versions and SHA-1, and the result. Do not attach serial numbers or vendor binaries.
